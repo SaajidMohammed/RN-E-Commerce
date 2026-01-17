@@ -1,98 +1,130 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React from 'react';
+import { 
+  StyleSheet, 
+  FlatList, 
+  View, 
+  Text, 
+  Image,
+  Dimensions,
+  TouchableOpacity
+} from 'react-native';
+import { Redirect } from 'expo-router'; // Add this
+import { Header } from '../../components/common/Header';
+import { CategoryList } from '../../components/home/CategoryList';
+import { ProductCard } from '../../components/home/ProductCard';
+import { PRODUCTS } from '../../constants/mockData';
+import { Colors } from '../../constants/Colors';
+import { useStore } from '../../context/StoreContext'; // Add this
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const { user } = useStore();
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  // 1. If we are checking the session, show nothing
+  // The loading state is handled in _layout.tsx to prevent flickering
+
+  // 2. If no user is found, redirect to login immediately
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  return (
+    <View style={styles.container}>
+      <Header />
+
+      <FlatList
+        data={PRODUCTS}
+        keyExtractor={(item) => item.id}
+        numColumns={2} 
+        columnWrapperStyle={styles.row}
+        ListHeaderComponent={() => (
+          <View style={styles.headerGroup}>
+            <View style={styles.categoryWrapper}>
+              <CategoryList />
+            </View>
+            
+            <TouchableOpacity activeOpacity={0.9} style={styles.heroContainer}>
+              <Image 
+                source={{ uri: 'https://m.media-amazon.com/images/I/61lwJy4B8PL._SX3000_.jpg' }} 
+                style={styles.heroImage}
+                resizeMode="cover"
+              />
+              <View style={styles.gradientOverlay} />
+            </TouchableOpacity>
+
+            <View style={styles.titleRow}>
+              <Text style={styles.sectionTitle}>Trending Collections</Text>
+              <TouchableOpacity>
+                <Text style={styles.seeAllText}>See all</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+        renderItem={({ item }) => (
+          <ProductCard product={item} />
+        )}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: '#e3e6e6',
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  headerGroup: {
+    backgroundColor: '#e3e6e6',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
+  categoryWrapper: {
+    backgroundColor: Colors.light.headerBottom,
+    paddingBottom: 4,
+  },
+  listContent: {
+    paddingBottom: 20,
+  },
+  row: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+  },
+  heroContainer: {
+    width: width,
+    height: 220,
+    marginBottom: -40,
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gradientOverlay: {
+    position: 'absolute',
     bottom: 0,
     left: 0,
-    position: 'absolute',
+    right: 0,
+    height: 100,
+    backgroundColor: 'transparent',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    marginTop: 10,
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    color: '#0F1111',
+    letterSpacing: -0.5,
+  },
+  seeAllText: {
+    color: '#007185',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });
